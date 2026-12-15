@@ -1,39 +1,40 @@
-self.addEventListener('push', event => {
-  if (!event.data) return;
-  let payload = {};
-  try {
-    payload = event.data.json();
-  } catch(_) {
-    payload = { title: 'DinDin', body: event.data.text() };
-  }
-  const title = payload.title || 'DinDin';
-  const targetMonth = payload.month || '';
-  const url = targetMonth
-    ? `./?month=${encodeURIComponent(targetMonth)}`
-    : (payload.url || './');
-
-  const options = {
-    body: payload.body || 'Você tem pendências financeiras para conferir.',
-    tag: payload.tag || 'dindin-reminder',
-    renotify: false,
-    data: { url }
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
+/* Lembretes do DinDin. Não intercepta navegação nem guarda cache do app. */
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
 
-self.addEventListener('notificationclick', event => {
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || 'DinDin';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'Você tem um lembrete no DinDin.',
+    tag: data.tag || 'dindin-push',
+    data: { url: data.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || './';
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
-      for (const client of clientList){
-        if ('focus' in client){
-          client.navigate(url);
-          return client.focus();
-        }
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (!('focus' in client)) continue;
+      await client.focus();
+      if (target && 'navigate' in client) {
+        try { await client.navigate(target); } catch (_) {}
       }
-      if (clients.openWindow) return clients.openWindow(url);
-    })
-  );
+      return;
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
