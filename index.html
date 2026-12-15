@@ -185,9 +185,10 @@
       </div>
     </div>
     <div class="bar-right">
-      <button type="button" class="sync-pill" id="syncStatusBtn" title="Status da sincronização na nuvem">
+      <button type="button" class="sync-pill logged-out" id="syncStatusBtn" title="Você não está logado">
         <span class="sync-dot"></span>
-        <span class="sync-txt" id="syncStatusTxt">Local</span>
+        <svg class="sync-alert" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 2.2 20.2A1.7 1.7 0 0 0 3.7 22.8h16.6a1.7 1.7 0 0 0 1.5-2.6L12 3.4z"/><path d="M12 9.2v5.1"/><path d="M12 17.6h.01"/></svg>
+        <span class="sync-txt" id="syncStatusTxt">Deslogado</span>
       </button>
       <button class="icon" id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button>
       <button class="icon" id="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer" disabled><svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg></button>

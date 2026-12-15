@@ -368,9 +368,16 @@ function setSyncState(state, text){
   const pill = $('syncStatusBtn');
   const lbl = $('syncStatusTxt');
   if (!pill || !lbl) return;
-  pill.classList.remove('online', 'syncing', 'err');
-  if (state) pill.classList.add(state);
-  lbl.textContent = text;
+  pill.classList.remove('online', 'syncing', 'err', 'logged-out');
+  if (state){
+    pill.classList.add(state);
+    lbl.textContent = text;
+    pill.title = 'Status da sincronização na nuvem';
+  } else {
+    pill.classList.add('logged-out');
+    lbl.textContent = 'Deslogado';
+    pill.title = 'Você não está logado';
+  }
 }
 
 const saveLocalOnly = () => {
@@ -5747,7 +5754,7 @@ function updateAccountUI(user){
   } else {
     outBox.hidden = false;
     inBox.hidden = true;
-    setSyncState('', 'Local');
+    setSyncState('', 'Deslogado');
   }
 }
 
