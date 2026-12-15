@@ -1417,7 +1417,7 @@ html[data-theme="dark"]:has(body.chat-open){
 .wn-ios-title{margin:0;font-size:26px;font-weight:700;letter-spacing:-.028em;line-height:1.16}
 .wn-ios-ver{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 11px;border-radius:999px;
   background:var(--s2);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.01em}
-.wn-ios-list{padding:10px 28px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;flex:1;-webkit-overflow-scrolling:touch}
+.wn-ios-list{padding:10px 28px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
 .wn-ios-row{display:flex;align-items:flex-start;gap:16px;opacity:0;transform:translateY(10px)}
 .modal-backdrop.show .wn-ios-row{animation:wnRowIn .44s cubic-bezier(.22,1,.36,1) forwards}
 .modal-backdrop.show .wn-ios-row:nth-child(1){animation-delay:.05s}
@@ -1451,14 +1451,26 @@ html[data-theme="dark"]:has(body.chat-open){
   transition:filter .15s,transform .12s}
 .wn-ios-continue:hover{filter:brightness(1.06)}
 .wn-ios-continue:active{transform:scale(.98)}
-@media (max-width:560px){
-  #whatsNewModal{align-items:flex-end;padding:12px 10px calc(10px + env(safe-area-inset-bottom,0px))}
-  .wn-ios-sheet{max-width:100%;border-radius:30px;max-height:89dvh}
-  .wn-ios-grabber{display:block}
-  .wn-ios-header{padding:16px 22px 12px}
-  .wn-ios-title{font-size:24px}
-  .wn-ios-list{padding:8px 22px 12px;gap:18px}
-  .wn-ios-footer{padding:12px 22px 18px}
+@media (max-width:680px){
+  #whatsNewModal{
+    align-items:center;
+    justify-items:center;
+    padding:16px;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  }
+  #whatsNewModal .wn-ios-sheet{
+    width:min(440px,100%);
+    max-width:440px;
+    margin:auto;
+    border-radius:28px;
+    max-height:min(88dvh,calc(100dvh - 32px - env(safe-area-inset-bottom,0px)));
+    padding-bottom:0;
+  }
+  #whatsNewModal .wn-ios-grabber{display:none}
+  #whatsNewModal .wn-ios-header{padding:22px 22px 10px}
+  #whatsNewModal .wn-ios-title{font-size:24px}
+  #whatsNewModal .wn-ios-list{padding:8px 22px 12px;gap:18px}
+  #whatsNewModal .wn-ios-footer{padding:12px 22px 18px}
 }
 .new-pill{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--pbg);color:var(--primary)}
 .new-pill:empty{display:none}
@@ -1554,6 +1566,15 @@ html[data-theme="dark"]:has(body.chat-open){
 .modal-box h3{margin:0 0 8px;font-size:17.5px;font-weight:600;line-height:1.35;color:#1f2125}
 .modal-box p{margin:0 0 20px;font-size:13.5px;color:#5a6068;line-height:1.52}
 .modal-box p b{color:#3c4043;font-weight:600}
+/* No tema Apple escuro o card vira superfície escura; o texto claro do modo claro some. */
+:root[data-apple="true"][data-theme="dark"] .modal-box h3,
+:root[data-apple="true"][data-theme="dark"] .modal-box p b{color:#f2f4f7}
+:root[data-apple="true"][data-theme="dark"] .modal-box p{color:#c8ced6}
+@media (prefers-color-scheme:dark){
+  :root[data-apple="true"]:not([data-theme="light"]) .modal-box h3,
+  :root[data-apple="true"]:not([data-theme="light"]) .modal-box p b{color:#f2f4f7}
+  :root[data-apple="true"]:not([data-theme="light"]) .modal-box p{color:#c8ced6}
+}
 
 .modal-actions{width:100%;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .modal-actions .btn{min-height:42px;padding:0 18px;font-size:13.5px;font-weight:500;border-radius:999px;flex:1 1 auto;justify-content:center}
@@ -2399,7 +2420,7 @@ html[data-theme="dark"]:has(body.chat-open){
   box-shadow:none;
 }
 @media (max-width:680px){
-  :root[data-apple="true"] .modal-backdrop{
+  :root[data-apple="true"] .modal-backdrop:not(#whatsNewModal){
     align-items:end;
     justify-items:stretch;
     padding:0;
@@ -2408,8 +2429,7 @@ html[data-theme="dark"]:has(body.chat-open){
   :root[data-apple="true"] .modal-backdrop .cc-modal-box,
   :root[data-apple="true"] .modal-backdrop .auth-modal-box,
   :root[data-apple="true"] .modal-backdrop .trash-modal-box,
-  :root[data-apple="true"] .modal-backdrop .notif-prompt-box,
-  :root[data-apple="true"] .modal-backdrop .wn-ios-sheet{
+  :root[data-apple="true"] .modal-backdrop .notif-prompt-box{
     width:100%;
     max-width:none;
     margin:0;
@@ -2417,12 +2437,28 @@ html[data-theme="dark"]:has(body.chat-open){
     max-height:min(92dvh, 100%);
     padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));
   }
+  :root[data-apple="true"] #whatsNewModal{
+    align-items:center;
+    justify-items:center;
+    padding:16px;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  }
+  :root[data-apple="true"] #whatsNewModal .wn-ios-sheet{
+    width:min(440px,100%);
+    max-width:440px;
+    margin:auto;
+    border-radius:28px;
+    max-height:min(88dvh,calc(100dvh - 32px - env(safe-area-inset-bottom,0px)));
+    padding-bottom:0;
+  }
   :root[data-apple="true"] .modal-backdrop.show .modal-box,
   :root[data-apple="true"] .modal-backdrop.show .cc-modal-box,
   :root[data-apple="true"] .modal-backdrop.show .auth-modal-box,
   :root[data-apple="true"] .modal-backdrop.show .trash-modal-box,
-  :root[data-apple="true"] .modal-backdrop.show .notif-prompt-box,
-  :root[data-apple="true"] .modal-backdrop.show .wn-ios-sheet{
+  :root[data-apple="true"] .modal-backdrop.show .notif-prompt-box{
     transform:translateY(0);
+  }
+  :root[data-apple="true"] #whatsNewModal.show .wn-ios-sheet{
+    transform:translateY(0) scale(1);
   }
 }
