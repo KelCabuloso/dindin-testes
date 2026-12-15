@@ -6477,6 +6477,9 @@ function resetChatFeed(){
   restoreChatFeed();
 }
 
+// 17.500 / 17,500 / 17,5000 = milhar. Centavos só com 1 ou 2 dígitos: 17,50 / 17.5.
+const CHAT_MONEY_SRC = '\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+[.,]\\d{3,}|\\d+(?:[.,]\\d{1,2})?';
+
 function chatExtractAmount(text){
   const normForScan = stripAccents(text);
   const cleaned = (' ' + normForScan + ' ')
@@ -6487,27 +6490,26 @@ function chatExtractAmount(text){
 
   // Aceita número isolado OU número colado em gíria/unidade monetária ("300tao", "50zao", "20tinho", "100conto", "30pila", "300reais")
   // enquanto continua ignorando modelos como "ps5", "iphone15", "hb20", "c6"
-  const re = /(?:^|[\s(])((?:(?:por|de|valor)\s+)?(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})|\d+(?:[.,]\d{1,2})?)(?:\s*(?:tao|zao|tinho|tinha|contos?|pilas?|reais|reias|real|mangos?))?)(?=$|[\s).,!?])/gi;
+  const re = new RegExp('(?:^|[\\s(])((?:(?:por|de|valor)\\s+)?(?:r\\$\\s*)?(' + CHAT_MONEY_SRC + ')(?:\\s*(?:tao|zao|tinho|tinha|contos?|pilas?|reais|reias|real|mangos?))?)(?=$|[\\s).,!?])', 'gi');
   const candidates = [];
   let m;
   while ((m = re.exec(cleaned)) !== null){
     const fullPhrase = m[1];
     const numPart = m[2];
-    const rawNumStr = numPart.includes(',')
-      ? numPart.replace(/\./g, '').replace(',', '.')
-      : numPart;
-    const val = Math.round(parseFloat(rawNumStr) * 100) / 100;
-    if (isNaN(val) || val <= 0) continue;
+    const val = parseMoneyString(numPart);
+    if (!(val > 0)) continue;
 
     let score = 0;
     if (/r\$/i.test(fullPhrase)) score += 4;
     if (/(?:tao|zao|tinho|tinha|contos?|pilas?|reais|reias|real|mangos?)$/i.test(fullPhrase)) score += 4;
     if (/^(?:por|de|valor)\s+/i.test(fullPhrase)) score += 3;
     if (/[.,]\d{1,2}$/.test(numPart)) score += 2;
-    if (/\.\d{3}/.test(numPart)) score += 2;
+    if (/[.,]\d{3}/.test(numPart)) score += 2;
 
-    const stripMatch = fullPhrase.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})|\d+(?:[.,]\d{1,2})?)(?:\s*(?:tao|zao|tinho|tinha|contos?|pilas?|reais|reias|real|mangos?))?/i);
-    candidates.push({ val, matchedStr: stripMatch ? stripMatch[0] : numPart, score, index: m.index });
+    const numAt = fullPhrase.indexOf(numPart);
+    const prefix = fullPhrase.slice(0, numAt).match(/r\$\s*$/i);
+    const matchedStr = (prefix ? prefix[0] : '') + fullPhrase.slice(numAt);
+    candidates.push({ val, matchedStr, score, index: m.index });
   }
 
   if (!candidates.length) return null;
@@ -6753,10 +6755,10 @@ function parseChatMessage(raw){
     const explicitPerInst =
       /(?:^|\s)(?:em\s*)?\d{1,2}\s*(?:x|vezes|parcelas?)\s+de\s+(?:r\$\s*)?\d/i.test(normText) ||
       /(?:^|\s)(?:parcela\s*)?\d{1,2}\s*\/\s*\d{1,2}\s+de\s+(?:r\$\s*)?\d/i.test(normText) ||
-      /(?:^|\s)(?:r\$\s*)?\d+(?:[.,]\d{1,2})?\s*(?:por\s+parcela|cada\s+parcela|a\s+parcela|cada)(?=$|\s|[.,!?])/i.test(normText);
+      new RegExp('(?:^|\\s)(?:r\\$\\s*)?(?:' + CHAT_MONEY_SRC + ')\\s*(?:por\\s+parcela|cada\\s+parcela|a\\s+parcela|cada)(?=$|\\s|[.,!?])', 'i').test(normText);
 
     const explicitTotal =
-      /(?:^|\s)(?:r\$\s*)?(?:\d{1,3}(?:\.\d{3})*(?:,\d{1,2})|\d+(?:[.,]\d{1,2})?)\s+(?:em|dividido\s+em|parcelado\s+em)\s+\d{1,2}\s*(?:x|vezes|parcelas?)(?=$|\s|[.,!?])/i.test(normText) ||
+      new RegExp('(?:^|\\s)(?:r\\$\\s*)?(?:' + CHAT_MONEY_SRC + ')\\s+(?:em|dividido\\s+em|parcelado\\s+em)\\s+\\d{1,2}\\s*(?:x|vezes|parcelas?)(?=$|\\s|[.,!?])', 'i').test(normText) ||
       /(?:^|\s)(?:total\s+(?:de\s+)?|no\s+total\s+(?:de\s+)?)(?:r\$\s*)?\d/i.test(normText);
 
     if (explicitPerInst){
@@ -7019,7 +7021,7 @@ function parseChatEditCommand(raw){
     /^(?:foi|foram|era|eram|sao)\s+/i.test(normText) ||
     /^(?:pr[ao]|para)\s+(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|dia\s*\d|\d{1,2}\/\d{1,2}|o\s+mes|mes\s+que\s+vem|proximo\s+mes|mes\s+passado)/i.test(normText) ||
     /^e\s+(?:no|na|em|via|pro|pra|para|dia|\d)/i.test(normText) ||
-    /^(?:em\s+)?\d{1,2}\s*(?:x|vezes)(?:\s+de\s+(?:r\$\s*)?\d+(?:[.,]\d{1,2})?)?$/i.test(normText) ||
+    new RegExp('^(?:em\\s+)?\\d{1,2}\\s*(?:x|vezes)(?:\\s+de\\s+(?:r\\$\\s*)?(?:' + CHAT_MONEY_SRC + '))?$', 'i').test(normText) ||
     /^(?:no|na)\s+(?:credito|debito|pix|cartao)(?=$|\s|[.,!?])/i.test(normText);
 
   if (!isDeleteIntent && !hasExplicitEditVerb && !isFollowupCorrection) return null;
@@ -7109,10 +7111,10 @@ function parseChatEditCommand(raw){
     const explicitPerInst =
       /(?:^|\s)(?:em\s*)?\d{1,2}\s*(?:x|vezes|parcelas?)\s+de\s+(?:r\$\s*)?\d/i.test(normText) ||
       /(?:^|\s)(?:parcela\s*)?\d{1,2}\s*\/\s*\d{1,2}\s+de\s+(?:r\$\s*)?\d/i.test(normText) ||
-      /(?:^|\s)(?:r\$\s*)?\d+(?:[.,]\d{1,2})?\s*(?:por\s+parcela|cada\s+parcela|a\s+parcela|cada)(?=$|\s|[.,!?])/i.test(normText);
+      new RegExp('(?:^|\\s)(?:r\\$\\s*)?(?:' + CHAT_MONEY_SRC + ')\\s*(?:por\\s+parcela|cada\\s+parcela|a\\s+parcela|cada)(?=$|\\s|[.,!?])', 'i').test(normText);
 
     const explicitTotal =
-      /(?:^|\s)(?:r\$\s*)?(?:\d{1,3}(?:\.\d{3})*(?:,\d{1,2})|\d+(?:[.,]\d{1,2})?)\s+(?:em|dividido\s+em|parcelado\s+em)\s+\d{1,2}\s*(?:x|vezes|parcelas?)(?=$|\s|[.,!?])/i.test(normText) ||
+      new RegExp('(?:^|\\s)(?:r\\$\\s*)?(?:' + CHAT_MONEY_SRC + ')\\s+(?:em|dividido\\s+em|parcelado\\s+em)\\s+\\d{1,2}\\s*(?:x|vezes|parcelas?)(?=$|\\s|[.,!?])', 'i').test(normText) ||
       /(?:^|\s)(?:total\s+(?:de\s+)?|no\s+total\s+(?:de\s+)?)(?:r\$\s*)?\d/i.test(normText);
 
     if (explicitPerInst) instBasis = 'per_installment';
