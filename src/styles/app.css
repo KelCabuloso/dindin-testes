@@ -202,6 +202,7 @@ select.cselect-native{position:absolute!important;opacity:0!important;width:0!im
 .cselect-opt-chk{width:16px;height:16px;stroke:var(--primary);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;opacity:0}
 .cselect-opt.selected .cselect-opt-chk{opacity:1}
 .f-desc{flex:1 1 100%}.f-val{flex:1 1 90px}.f-date{flex:1 1 130px}.f-type{flex:1 1 135px}
+.money-inp{font-variant-numeric:tabular-nums;text-align:right;letter-spacing:.01em}
 .f-toggles-row{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .f-fixed-box{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:0 12px;border-radius:14px;background:var(--s2);cursor:pointer;user-select:none;flex:0 0 auto;font-size:12.5px;font-weight:500;color:var(--text);transition:background .15s}
 .f-fixed-box:hover{background:color-mix(in srgb,var(--s2) 85%,var(--primary))}

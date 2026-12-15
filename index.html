@@ -228,7 +228,7 @@
             <button type="button" class="f-month-notice-btn" data-go-today="cardIn">Ir p/ Dezembro</button>
           </div>
           <label class="f-desc">Entrada<input name="desc" required placeholder="Ex.: Salário"></label>
-          <label class="f-val"><span id="inValLabel">Valor (R$)</span><input name="val" type="number" step="0.01" min="0.01" required></label>
+          <label class="f-val"><span id="inValLabel">Valor (R$)</span><input name="val" class="money-inp" type="text" inputmode="decimal" autocomplete="off" value="0,00" required></label>
           <label class="f-date">Data prevista<input name="date" type="date" required></label>
           <div class="f-toggles-row" id="inTogglesRow">
             <label class="f-fixed-box" id="inInstToggleWrap" title="Dividir em parcelas mensais">
@@ -311,7 +311,7 @@
             <button type="button" class="f-month-notice-btn" data-go-today="cardOut">Ir p/ Dezembro</button>
           </div>
           <label class="f-desc">Gasto<input name="desc" required placeholder="Ex.: Aluguel"></label>
-          <label class="f-val"><span id="outValLabel">Valor (R$)</span><input name="val" type="number" step="0.01" min="0.01" required></label>
+          <label class="f-val"><span id="outValLabel">Valor (R$)</span><input name="val" class="money-inp" type="text" inputmode="decimal" autocomplete="off" value="0,00" required></label>
           <label class="f-date">Data prevista<input name="date" type="date" required></label>
           <label class="f-type">Forma de pagamento
             <select name="type" id="outPayType"><option value="deb">Débito / Pix</option><option value="cred">Crédito</option></select>
@@ -645,7 +645,7 @@
         <input id="edDesc" required placeholder="Ex.: Supermercado">
       </label>
       <label class="f-val"><span id="edValLabel">Valor (R$)</span>
-        <input id="edVal" type="number" step="0.01" min="0.01" required>
+        <input id="edVal" class="money-inp" type="text" inputmode="decimal" autocomplete="off" value="0,00" required>
       </label>
       <label class="f-date">Data
         <input id="edDate" type="date" required>

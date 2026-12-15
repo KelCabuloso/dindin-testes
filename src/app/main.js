@@ -6,6 +6,77 @@ const CPKEY = KEY + '-card-payments';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const MONEY_MAX = 999999999999.99;
+
+function parseMoneyString(raw){
+  let s = String(raw ?? '').trim().replace(/\s/g, '').replace(/r\$/ig, '').replace(/[^\d.,]/g, '');
+  if (!/\d/.test(s)) return 0;
+  const hasComma = s.includes(',');
+  const hasDot = s.includes('.');
+  let n;
+  if (hasComma && hasDot){
+    n = s.lastIndexOf(',') > s.lastIndexOf('.')
+      ? Number(s.replace(/\./g, '').replace(',', '.'))
+      : Number(s.replace(/,/g, ''));
+  } else if (hasComma || hasDot){
+    const sep = hasComma ? ',' : '.';
+    const idx = s.lastIndexOf(sep);
+    const frac = s.slice(idx + 1);
+    const head = s.slice(0, idx).split(sep).join('');
+    n = (frac.length === 1 || frac.length === 2)
+      ? Number(`${head}.${frac}`)
+      : Number(head + frac);
+  } else {
+    n = Number(s);
+  }
+  if (!isFinite(n) || n < 0) return 0;
+  return Math.min(MONEY_MAX, Math.round(n * 100) / 100);
+}
+
+function formatMoneyInput(amount){
+  const n = Math.min(MONEY_MAX, Math.max(0, Math.round((Number(amount) || 0) * 100) / 100));
+  return n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function readMoneyInput(el){
+  if (!el) return NaN;
+  return parseMoneyString(el.value);
+}
+
+function setMoneyInput(el, amount){
+  if (!el) return;
+  el.value = formatMoneyInput(amount);
+}
+
+function bindMoneyInput(el){
+  if (!el || el.dataset.moneyBound) return;
+  el.dataset.moneyBound = '1';
+  el.type = 'text';
+  el.inputMode = 'decimal';
+  el.autocomplete = 'off';
+  el.classList.add('money-inp');
+  if (!String(el.value || '').trim()) el.value = '0,00';
+  else setMoneyInput(el, readMoneyInput(el));
+
+  el.addEventListener('beforeinput', e => {
+    if (e.inputType === 'insertText' && e.data && /[^\d.,]/.test(e.data)) e.preventDefault();
+  });
+  el.addEventListener('input', () => {
+    const raw = String(el.value || '');
+    const next = raw.replace(/\s/g, '').replace(/r\$/ig, '').replace(/[^\d.,]/g, '');
+    if (next === raw) return;
+    const pos = el.selectionStart ?? raw.length;
+    const caret = raw.slice(0, pos).replace(/\s/g, '').replace(/r\$/ig, '').replace(/[^\d.,]/g, '').length;
+    el.value = next;
+    try { el.setSelectionRange(caret, caret); } catch(_) {}
+  });
+  el.addEventListener('blur', () => {
+    el.value = formatMoneyInput(parseMoneyString(el.value));
+  });
+  el.addEventListener('focus', () => {
+    if (parseMoneyString(el.value) === 0) setTimeout(() => { try { el.select(); } catch(_) {} }, 0);
+  });
+}
 const pad = n => String(n).padStart(2,'0');
 const uid = () => Date.now() + Math.random().toString(36).slice(2,8);
 const DOW_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -2288,6 +2359,7 @@ const inInstTot = $('inInstTot');
 const inValLabel = $('inValLabel');
 const inInstHint = $('inInstHint');
 const inValInput = document.querySelector('form[data-kind="in"] input[name="val"]');
+bindMoneyInput(inValInput);
 let inInstBaseTotal = null;
 let inInstLastTot = null;
 
@@ -2336,7 +2408,7 @@ function syncInFormExtras(){
     inValLabel.textContent = 'Valor (R$)';
   }
   if (inInstHint && isInst){
-    const totalTyped = parseFloat(inValInput?.value || '');
+    const totalTyped = readMoneyInput(inValInput);
     inInstHint.textContent = formatInstallmentHint(totalTyped, tot);
   }
   inRepeatCtrl.sync();
@@ -2360,6 +2432,7 @@ const outInstTot = $('outInstTot');
 const outValLabel = $('outValLabel');
 const outInstHint = $('outInstHint');
 const outValInput = document.querySelector('form[data-kind="out"] input[name="val"]');
+bindMoneyInput(outValInput);
 let outInstBaseTotal = null;
 let outInstLastTot = null;
 
@@ -2473,7 +2546,7 @@ function syncOutFormExtras(){
     outValLabel.textContent = 'Valor (R$)';
   }
   if (outInstHint && isInst){
-    const totalTyped = parseFloat(outValInput?.value || '');
+    const totalTyped = readMoneyInput(outValInput);
     outInstHint.textContent = formatInstallmentHint(totalTyped, tot);
   }
   outRepeatCtrl.sync();
@@ -2667,7 +2740,7 @@ function syncEditModalExtras(){
   if (parseInt($('edInstCur').value || '1', 10) > tot) $('edInstCur').value = String(tot);
   $('edValLabel').textContent = 'Valor (R$)';
   if (isInst){
-    const totalTyped = parseFloat($('edVal')?.value || '');
+    const totalTyped = readMoneyInput($('edVal'));
     $('edInstHint').textContent = formatInstallmentHint(totalTyped, tot);
   }
   edRepeatCtrl.sync();
@@ -2742,7 +2815,7 @@ function startEdit(i){
     : i.val;
 
   $('edDesc').value = i.desc;
-  $('edVal').value = editTotalVal;
+  setMoneyInput($('edVal'), editTotalVal);
   editingOrigInputDate = (!isIn && i.purchaseDate) ? i.purchaseDate : i.date;
   $('edDate').value = editingOrigInputDate;
 
@@ -2777,7 +2850,10 @@ if ($('edInstChk')) $('edInstChk').onchange = () => {
   if ($('edInstChk').checked) edRepeatCtrl.reset();
   syncEditModalExtras();
 };
-if ($('edVal')) $('edVal').oninput = syncEditModalExtras;
+if ($('edVal')){
+  bindMoneyInput($('edVal'));
+  $('edVal').addEventListener('input', syncEditModalExtras);
+}
 if ($('edInstCur')) $('edInstCur').oninput = syncEditModalExtras;
 if ($('edInstTot')) $('edInstTot').oninput = syncEditModalExtras;
 
@@ -2789,7 +2865,7 @@ if ($('editItemForm')){
     if (!existingItem) return closeEditModal();
 
     const kind = existingItem.kind;
-    const rawVal = parseFloat($('edVal').value);
+    const rawVal = readMoneyInput($('edVal'));
     const totalInputVal = Math.round(rawVal * 100) / 100;
     const data = {
       desc: $('edDesc').value.trim(),
@@ -3087,7 +3163,7 @@ forms.forEach(f => {
   f.onsubmit = async e => {
     e.preventDefault();
     const kind = f.dataset.kind;
-    const rawVal = parseFloat(f.val.value);
+    const rawVal = readMoneyInput(f.val);
     const totalInputVal = Math.round(rawVal * 100) / 100;
     const data = {desc: f.desc.value.trim(), val: totalInputVal, date: f.date.value};
     const repCtrl = kind === 'in' ? inRepeatCtrl : outRepeatCtrl;
