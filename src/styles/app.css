@@ -50,11 +50,11 @@ header{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,0px);
 .bar-center{display:flex;align-items:center;gap:6px;justify-self:center;min-width:0}
 .bar-right{display:flex;align-items:center;gap:4px;justify-self:end;min-width:0}
 .bar h1{font-size:20px;font-weight:500;margin:0;display:flex;align-items:center;gap:10px}
-.logo{width:24px;height:32px;background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:color .2s}
-.logo svg{width:20px;height:28px;fill:currentColor;display:block}
-:root[data-theme="dark"] .logo{color:var(--green)}
+.logo{width:auto;height:auto;background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-teste{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;padding:4px 8px;border-radius:999px;background:#fdf0c9;color:#8a4b00}
+:root[data-theme="dark"] .logo-teste{background:#4a4226;color:#fdd663}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .logo{color:var(--green)}
+  :root:not([data-theme="light"]) .logo-teste{background:#4a4226;color:#fdd663}
 }
 .nav{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border-radius:999px;padding:3px 6px;min-width:268px}
 .month{flex:1;min-width:164px;text-align:center;font-size:15px;font-weight:500;text-transform:capitalize;padding:6px 12px;border-radius:999px;cursor:pointer;user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,color .15s}
@@ -1340,6 +1340,7 @@ html[data-theme="dark"]:has(body.chat-open){
   display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.04);transition:background .15s,transform .12s}
 .unbox-btn-google:hover:not(:disabled){background:var(--s2)}
 .unbox-btn-google:active:not(:disabled){transform:scale(.97)}
+.unbox-install-lead{margin:0 0 2px;font-size:13px;line-height:1.45;color:var(--muted);text-align:center;max-width:340px}
 .unbox-btn-skip{margin-top:2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:500;padding:8px 16px;border-radius:999px;
   transition:color .15s,background .15s}
 .unbox-btn-skip:hover:not(:disabled){color:var(--text);background:var(--s2)}
@@ -1519,6 +1520,11 @@ html[data-theme="dark"]:has(body.chat-open){
 .btn.danger-ghost:hover{background:color-mix(in srgb,var(--red) 20%,transparent);filter:none}
 
 /* Modal de Confirmação Personalizado (Forçado em Modo Claro) */
+#installModal{z-index:60}
+.install-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.install-steps li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--text)}
+.install-steps b{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--pbg);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}
+.install-sim{margin:0;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .modal-backdrop{position:fixed;inset:0;z-index:30;background:rgba(15,18,24,.52);backdrop-filter:blur(4px);
   display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .22s ease;
   color-scheme:light}

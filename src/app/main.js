@@ -3986,7 +3986,10 @@ function syncStatusBarTheme(mode){
       }
       const mLink = $('pwaManifestLink');
       if (mLink && window.Blob && window.URL) {
-        const startUrl = window.location.href.split('#')[0];
+        const start = new URL(window.location.href);
+        start.hash = '';
+        start.searchParams.delete('pwa');
+        const startUrl = start.href;
         const scopeUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
         const icons = [];
         if (icon180) icons.push({ src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any' });
@@ -4140,6 +4143,203 @@ function isIosSafariBrowser(){
 function isStandalonePwa(){
   return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 }
+
+/* Instalação PWA. ?pwa= simula o aparelho: android, safari, chrome, edge, firefox, instagram, instalado. */
+let deferredInstallPrompt = null;
+
+function pwaPreviewMode(){
+  try {
+    const q = (new URLSearchParams(window.location.search).get('pwa') || '').toLowerCase();
+    const map = {
+      android: 'native',
+      safari: 'ios-safari',
+      'ios-safari': 'ios-safari',
+      chrome: 'ios-chrome',
+      'ios-chrome': 'ios-chrome',
+      edge: 'ios-edge',
+      'ios-edge': 'ios-edge',
+      firefox: 'ios-firefox',
+      'ios-firefox': 'ios-firefox',
+      instagram: 'inapp',
+      facebook: 'inapp',
+      instalado: 'standalone',
+      standalone: 'standalone'
+    };
+    return map[q] || '';
+  } catch(_) {
+    return '';
+  }
+}
+
+function installContext(){
+  const preview = pwaPreviewMode();
+  if (preview) return preview;
+  if (isStandalonePwa()) return 'standalone';
+  const ua = navigator.userAgent || '';
+  if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Twitter|TikTok|Snapchat|LinkedInApp|WhatsApp/i.test(ua)) return 'inapp';
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios){
+    if (/CriOS/i.test(ua)) return 'ios-chrome';
+    if (/FxiOS/i.test(ua)) return 'ios-firefox';
+    if (/EdgiOS/i.test(ua)) return 'ios-edge';
+    return 'ios-safari';
+  }
+  return 'native';
+}
+
+function installIsOffered(){
+  return installContext() !== 'standalone';
+}
+
+const INSTALL_GUIDES = {
+  'ios-safari': {
+    title: 'Instalar no iPhone',
+    lead: 'No Safari, o DinDin entra pela Tela de Início.',
+    steps: [
+      'Toque em Compartilhar, o quadrado com a seta para cima. No iPhone ele fica na barra de baixo; no iPad, em cima.',
+      'Role a lista e toque em Adicionar à Tela de Início.',
+      'Confirme em Adicionar.',
+      'Feche esta página e abra o DinDin pelo ícone novo para entrar na sua conta.'
+    ]
+  },
+  'ios-chrome': {
+    title: 'Instalar pelo Chrome',
+    lead: 'No iPhone, o Chrome também instala pela Tela de Início.',
+    steps: [
+      'Toque em Compartilhar, o quadrado com a seta, no canto superior direito.',
+      'Toque em Adicionar à Tela de Início.',
+      'Confirme em Adicionar.',
+      'Saia do Chrome e abra o DinDin pelo ícone novo para fazer login.'
+    ]
+  },
+  'ios-edge': {
+    title: 'Instalar pelo Edge',
+    lead: 'No iPhone, o Edge instala pela Tela de Início.',
+    steps: [
+      'Toque nos três pontos na barra de baixo.',
+      'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
+      'Confirme em Adicionar.',
+      'Abra o DinDin pelo ícone novo para entrar na conta.'
+    ]
+  },
+  'ios-firefox': {
+    title: 'Instalar pelo Firefox',
+    lead: 'No iPhone, o Firefox instala pela Tela de Início.',
+    steps: [
+      'Toque no menu, as três linhas, na barra de baixo.',
+      'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
+      'Confirme em Adicionar.',
+      'Abra o DinDin pelo ícone novo para fazer login.'
+    ]
+  },
+  inapp: {
+    title: 'Abra no navegador',
+    lead: 'Este link está dentro de outro app. Daqui não dá para instalar.',
+    steps: [
+      'Toque nos três pontinhos desta janela.',
+      'Escolha Abrir no navegador, no Safari ou no Chrome.',
+      'Na página que abrir, toque em Instalar o App.'
+    ]
+  },
+  'native-sim': {
+    title: 'Instalação do navegador',
+    lead: 'No Android e no computador, este botão abre a instalação do próprio navegador, em um toque.',
+    steps: [
+      'O Chrome ou o Edge mostra a confirmação de instalar.',
+      'A pessoa confirma e o ícone do DinDin aparece na tela inicial ou no computador.',
+      'Nesta prévia do computador, a janela nativa não é oferecida.'
+    ],
+    sim: true
+  },
+  'native-fallback': {
+    title: 'Instalar pelo menu',
+    lead: 'O navegador ainda não liberou a instalação em um toque.',
+    steps: [
+      'No Chrome ou no Edge, abra o menu do navegador.',
+      'Toque em Instalar app, ou no ícone de instalar na barra de endereço.',
+      'Confirme. Depois, abra o DinDin pelo ícone para entrar na conta.'
+    ]
+  }
+};
+
+function syncInstallEntry(){
+  const btn = $('installAppBtn');
+  if (!btn) return;
+  const offered = installIsOffered();
+  btn.hidden = !offered;
+  const preview = pwaPreviewMode();
+  btn.title = preview ? 'Prévia de instalação: ' + preview : 'Instalar o DinDin neste aparelho';
+}
+
+function closeInstallModal(){
+  const modal = $('installModal');
+  if (modal) modal.classList.remove('show');
+  const unboxOpen = $('unboxOverlay') && $('unboxOverlay').classList.contains('show');
+  const authOpen = $('authModal') && $('authModal').classList.contains('show');
+  const menuOpen = settingsMenu && settingsMenu.classList.contains('open');
+  if (!unboxOpen && !authOpen && !menuOpen) document.body.classList.remove('menu-locked');
+}
+
+function openInstallModal(kind){
+  const guide = INSTALL_GUIDES[kind] || INSTALL_GUIDES['native-fallback'];
+  const title = $('installModalTitle');
+  const lead = $('installModalLead');
+  const body = $('installModalBody');
+  const modal = $('installModal');
+  if (!title || !lead || !body || !modal) return;
+  title.textContent = guide.title;
+  lead.textContent = guide.lead;
+  const steps = guide.steps.map((text, i) => '<li><b>' + (i + 1) + '</b><span>' + text + '</span></li>').join('');
+  body.innerHTML = (guide.sim ? '<p class="install-sim">Prévia</p>' : '') + '<ol class="install-steps">' + steps + '</ol>';
+  modal.classList.add('show');
+  document.body.classList.add('menu-locked');
+}
+
+async function openInstallFlow(){
+  const ctx = installContext();
+  if (ctx === 'standalone') return;
+  if (ctx === 'inapp' || ctx.indexOf('ios-') === 0){
+    openInstallModal(ctx);
+    return;
+  }
+  if (deferredInstallPrompt && !pwaPreviewMode()){
+    try {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch(_) {}
+    deferredInstallPrompt = null;
+    syncInstallEntry();
+    return;
+  }
+  openInstallModal(pwaPreviewMode() === 'native' ? 'native-sim' : 'native-fallback');
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  syncInstallEntry();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  syncInstallEntry();
+});
+
+if ($('installAppBtn')){
+  $('installAppBtn').onclick = () => {
+    toggleSettings(false);
+    openInstallFlow();
+  };
+}
+if ($('installModalClose')) $('installModalClose').onclick = closeInstallModal;
+if ($('installModal')){
+  $('installModal').addEventListener('click', e => {
+    if (e.target === $('installModal')) closeInstallModal();
+  });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('installModal') && $('installModal').classList.contains('show')) closeInstallModal();
+});
+syncInstallEntry();
 
 function updatePushUiState(){
   const enabled = prefs.pushEnabled !== false;
@@ -8670,6 +8870,40 @@ function startUnboxStepCooldown(seconds = 3){
   }, seconds * 1000);
 }
 
+function renderUnboxAccountActions(){
+  unboxActions.innerHTML = `
+    <button type="button" class="unbox-btn-google" id="unboxGoogleBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+        <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+      </svg>
+      <span>Começar com Google</span>
+    </button>
+    <button type="button" class="unbox-btn-primary" id="unboxEmailBtn">Entrar ou criar conta</button>
+    <button type="button" class="unbox-btn-skip" id="unboxSkipBtn">Continuar sem conta</button>
+  `;
+  $('unboxGoogleBtn').onclick = () => completeOnboarding('google');
+  $('unboxEmailBtn').onclick = () => completeOnboarding('email');
+  $('unboxSkipBtn').onclick = () => completeOnboarding('guest');
+  requestAnimationFrame(() => unboxActions.classList.add('revealed'));
+}
+
+function renderUnboxInstallActions(){
+  unboxActions.innerHTML = `
+    <p class="unbox-install-lead">Instale antes de entrar. No iPhone, a conta feita no navegador não passa para o ícone.</p>
+    <button type="button" class="unbox-btn-primary" id="unboxInstallBtn">Instalar o App</button>
+    <button type="button" class="unbox-btn-skip" id="unboxBrowserBtn">Prefiro entrar pelo navegador</button>
+  `;
+  $('unboxInstallBtn').onclick = () => openInstallFlow();
+  $('unboxBrowserBtn').onclick = () => {
+    unboxActions.classList.remove('revealed');
+    renderUnboxAccountActions();
+  };
+  requestAnimationFrame(() => unboxActions.classList.add('revealed'));
+}
+
 function renderUnboxStep(){
   clearUnboxCooldown();
   unboxActions.classList.remove('revealed');
@@ -8703,24 +8937,10 @@ function renderUnboxStep(){
       completeOnboarding('skip');
     };
     startUnboxStepCooldown(3);
+  } else if (installIsOffered() && !currentUser){
+    renderUnboxInstallActions();
   } else {
-    unboxActions.innerHTML = `
-      <button type="button" class="unbox-btn-google" id="unboxGoogleBtn">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-        </svg>
-        <span>Começar com Google</span>
-      </button>
-      <button type="button" class="unbox-btn-primary" id="unboxEmailBtn">Entrar ou criar conta</button>
-      <button type="button" class="unbox-btn-skip" id="unboxSkipBtn">Continuar sem conta</button>
-    `;
-    $('unboxGoogleBtn').onclick = () => completeOnboarding('google');
-    $('unboxEmailBtn').onclick = () => completeOnboarding('email');
-    $('unboxSkipBtn').onclick = () => completeOnboarding('guest');
-    requestAnimationFrame(() => unboxActions.classList.add('revealed'));
+    renderUnboxAccountActions();
   }
 }
 

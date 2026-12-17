@@ -149,6 +149,10 @@
           <span>Lixeira</span>
           <span class="new-pill" id="trashMenuCount"></span>
         </button>
+        <button type="button" class="s-item" id="installAppBtn" role="menuitem" hidden>
+          <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Instalar App</span>
+        </button>
         <button type="button" class="s-item" id="openUnboxMenu" role="menuitem">
           <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           <span>Tour de boas-vindas</span>
@@ -162,7 +166,7 @@
         <input type="file" id="file" accept=".json" hidden>
       </div>
     </div>
-      <h1><span class="logo" aria-hidden="true"><svg viewBox="0 0 44.43 64.18"><polygon points="16.18 17.8 20.49 23.14 21.82 13.08 16.18 17.8"/><polygon points="29.73 29.97 29.73 43.21 35.94 42 35.1 30.32 29.73 29.97"/><polygon points="21.79 44.75 24.26 44.27 25.24 29.68 23.02 29.54 21.79 44.75"/><path d="M40.15,23.16l-2.99-.1,3-11.53-6.43-3.82-1.5-.43V0h-11.21l-.77,5.87-14.72,10.43,10.44,15.28.88.06-1.05,7.95-3.75-4.3L0,43.15l13.9,10.88-.83,6.28,9.65,3.87.15-1.86h9.36v-9.34l12.2-5.52L40.15,23.16ZM29.73,51.37v8.45h-6.52l.38-5.67-2.66,1.21-.43,5.24-4.7-1.89.76-5.77-12.27-9.61,7.31-4.76,5.96,6.83,2.12-16.08-2.33-.15-8.37-12.25,13.6-9.64.64-4.78h1.99l-.43,5.23,1.91.55.39-5.78h2.65v6.66l3,.86,4.54,2.7-1.66,6.38-5.88-3.88v10.1l8.31.27,3.59,20.4L29.73,51.37Z"/><polygon points="23.38 25.12 25.55 25.19 26.37 13 24.46 11.74 23.38 25.12"/></svg></span><span>DinDin</span></h1>
+      <h1><span class="logo"><span class="logo-teste">Teste</span></span><span>DinDin</span></h1>
     </div>
     <div class="bar-center" id="barCenter">
       <div class="cal-wrap">
@@ -1124,6 +1128,19 @@
       <button type="button" class="unbox-btn-skip" id="unboxSkipBtn" disabled>Pular</button>
     </div>
   </section>
+</div>
+
+<div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+  <div class="auth-modal-box install-modal-box">
+    <div class="auth-hero">
+      <div>
+        <h3 id="installModalTitle">Instalar o App</h3>
+        <p id="installModalLead"></p>
+      </div>
+      <button type="button" class="icon" id="installModalClose" title="Fechar" aria-label="Fechar instalação">✕</button>
+    </div>
+    <div class="auth-body" id="installModalBody"></div>
+  </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
