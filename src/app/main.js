@@ -4191,76 +4191,117 @@ function installIsOffered(){
   return installContext() !== 'standalone';
 }
 
+const INSTALL_NUDGE_KEY = KEY + '-install-nudge-off';
+const INSTALL_DONE_KEY = KEY + '-install-done';
+
+const INSTALL_ICONS = {
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7"/></svg>',
+  add: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M16 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 20h14"/></svg>'
+};
+
 const INSTALL_GUIDES = {
   'ios-safari': {
-    title: 'Instalar no iPhone',
-    lead: 'No Safari, o DinDin entra pela Tela de Início.',
+    title: 'Na Tela de Início',
+    lead: 'Três toques no Safari.',
+    note: 'Depois, abra o DinDin pelo ícone para entrar.',
     steps: [
-      'Toque em Compartilhar, o quadrado com a seta para cima. No iPhone ele fica na barra de baixo; no iPad, em cima.',
-      'Role a lista e toque em Adicionar à Tela de Início.',
-      'Confirme em Adicionar.',
-      'Feche esta página e abra o DinDin pelo ícone novo para entrar na sua conta.'
+      { icon: 'share', label: 'Compartilhar', hint: 'barra de baixo' },
+      { icon: 'add', label: 'Tela de Início', hint: 'na lista' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   },
   'ios-chrome': {
-    title: 'Instalar pelo Chrome',
-    lead: 'No iPhone, o Chrome também instala pela Tela de Início.',
+    title: 'Na Tela de Início',
+    lead: 'Três toques no Chrome.',
+    note: 'Depois, abra o DinDin pelo ícone para entrar.',
     steps: [
-      'Toque em Compartilhar, o quadrado com a seta, no canto superior direito.',
-      'Toque em Adicionar à Tela de Início.',
-      'Confirme em Adicionar.',
-      'Saia do Chrome e abra o DinDin pelo ícone novo para fazer login.'
+      { icon: 'share', label: 'Compartilhar', hint: 'canto de cima' },
+      { icon: 'add', label: 'Tela de Início', hint: 'na lista' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   },
   'ios-edge': {
-    title: 'Instalar pelo Edge',
-    lead: 'No iPhone, o Edge instala pela Tela de Início.',
+    title: 'Na Tela de Início',
+    lead: 'Três toques no Edge.',
+    note: 'Depois, abra o DinDin pelo ícone para entrar.',
     steps: [
-      'Toque nos três pontos na barra de baixo.',
-      'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
-      'Confirme em Adicionar.',
-      'Abra o DinDin pelo ícone novo para entrar na conta.'
+      { icon: 'dots', label: 'Menu', hint: 'barra de baixo' },
+      { icon: 'add', label: 'Tela de Início', hint: 'em Compartilhar' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   },
   'ios-firefox': {
-    title: 'Instalar pelo Firefox',
-    lead: 'No iPhone, o Firefox instala pela Tela de Início.',
+    title: 'Na Tela de Início',
+    lead: 'Três toques no Firefox.',
+    note: 'Depois, abra o DinDin pelo ícone para entrar.',
     steps: [
-      'Toque no menu, as três linhas, na barra de baixo.',
-      'Toque em Compartilhar e depois em Adicionar à Tela de Início.',
-      'Confirme em Adicionar.',
-      'Abra o DinDin pelo ícone novo para fazer login.'
+      { icon: 'menu', label: 'Menu', hint: 'barra de baixo' },
+      { icon: 'add', label: 'Tela de Início', hint: 'em Compartilhar' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   },
   inapp: {
-    title: 'Abra no navegador',
-    lead: 'Este link está dentro de outro app. Daqui não dá para instalar.',
+    title: 'Abra no Safari',
+    lead: 'Daqui de dentro não instala.',
+    note: 'No navegador, toque de novo em instalar.',
     steps: [
-      'Toque nos três pontinhos desta janela.',
-      'Escolha Abrir no navegador, no Safari ou no Chrome.',
-      'Na página que abrir, toque em Instalar o App.'
+      { icon: 'dots', label: 'Mais opções', hint: 'os pontinhos' },
+      { icon: 'out', label: 'Abrir fora', hint: 'Safari ou Chrome' },
+      { icon: 'phone', label: 'Instalar', hint: 'na página nova' }
+    ]
+  },
+  native: {
+    title: 'Instalar o DinDin',
+    lead: 'O navegador confirma em um toque.',
+    note: 'O ícone fica na tela inicial ou no computador.',
+    prompt: true,
+    steps: [
+      { icon: 'down', label: 'Instalar', hint: 'neste botão' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   },
   'native-sim': {
-    title: 'Instalação do navegador',
-    lead: 'No Android e no computador, este botão abre a instalação do próprio navegador, em um toque.',
+    title: 'Instalar o DinDin',
+    lead: 'No Android e no computador, o navegador confirma em um toque.',
+    note: 'Prévia: esta janela nativa não abre no teste.',
+    sim: true,
     steps: [
-      'O Chrome ou o Edge mostra a confirmação de instalar.',
-      'A pessoa confirma e o ícone do DinDin aparece na tela inicial ou no computador.',
-      'Nesta prévia do computador, a janela nativa não é oferecida.'
-    ],
-    sim: true
+      { icon: 'down', label: 'Instalar', hint: 'janela do Chrome' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
+    ]
   },
   'native-fallback': {
-    title: 'Instalar pelo menu',
-    lead: 'O navegador ainda não liberou a instalação em um toque.',
+    title: 'Instalar o DinDin',
+    lead: 'Pelo menu do navegador.',
+    note: 'Depois, abra pelo ícone para entrar.',
     steps: [
-      'No Chrome ou no Edge, abra o menu do navegador.',
-      'Toque em Instalar app, ou no ícone de instalar na barra de endereço.',
-      'Confirme. Depois, abra o DinDin pelo ícone para entrar na conta.'
+      { icon: 'dots', label: 'Menu', hint: 'do Chrome' },
+      { icon: 'down', label: 'Instalar app', hint: 'na lista' },
+      { icon: 'phone', label: 'Abrir o ícone', hint: 'e entrar' }
     ]
   }
 };
+
+function installNudgeDismissed(){
+  try { return localStorage.getItem(INSTALL_NUDGE_KEY) === '1'; } catch(_) { return false; }
+}
+
+async function appLooksInstalled(){
+  if (installContext() === 'standalone') return true;
+  try { if (localStorage.getItem(INSTALL_DONE_KEY) === '1') return true; } catch(_) {}
+  if (navigator.getInstalledRelatedApps){
+    try {
+      const apps = await navigator.getInstalledRelatedApps();
+      if (apps && apps.length) return true;
+    } catch(_) {}
+  }
+  return false;
+}
 
 function syncInstallEntry(){
   const btn = $('installAppBtn');
@@ -4269,6 +4310,19 @@ function syncInstallEntry(){
   btn.hidden = !offered;
   const preview = pwaPreviewMode();
   btn.title = preview ? 'Prévia de instalação: ' + preview : 'Instalar o DinDin neste aparelho';
+  syncInstallNudge();
+}
+
+async function syncInstallNudge(){
+  const bar = $('installNudge');
+  if (!bar) return;
+  const unboxOpen = $('unboxOverlay') && $('unboxOverlay').classList.contains('show');
+  const authOpen = $('authModal') && $('authModal').classList.contains('show');
+  if (!installIsOffered() || installNudgeDismissed() || unboxOpen || authOpen || await appLooksInstalled()){
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
 }
 
 function closeInstallModal(){
@@ -4289,29 +4343,40 @@ function openInstallModal(kind){
   if (!title || !lead || !body || !modal) return;
   title.textContent = guide.title;
   lead.textContent = guide.lead;
-  const steps = guide.steps.map((text, i) => '<li><b>' + (i + 1) + '</b><span>' + text + '</span></li>').join('');
-  body.innerHTML = (guide.sim ? '<p class="install-sim">Prévia</p>' : '') + '<ol class="install-steps">' + steps + '</ol>';
+  const steps = guide.steps.map(step => (
+    '<div class="install-visual-step"><div class="install-visual-ico">' + (INSTALL_ICONS[step.icon] || '') + '</div><b>' + step.label + '</b><small>' + step.hint + '</small></div>'
+  )).join('');
+  let html = (guide.sim ? '<p class="install-sim">Prévia</p>' : '') + '<div class="install-visual">' + steps + '</div>';
+  if (guide.note) html += '<p class="install-visual-note">' + guide.note + '</p>';
+  if (guide.prompt && deferredInstallPrompt) html += '<button type="button" class="unbox-btn-primary install-now" id="installNowBtn">Instalar agora</button>';
+  body.innerHTML = html;
+  const now = $('installNowBtn');
+  if (now) now.onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted'){
+        try { localStorage.setItem(INSTALL_DONE_KEY, '1'); } catch(_) {}
+      }
+    } catch(_) {}
+    deferredInstallPrompt = null;
+    closeInstallModal();
+    syncInstallEntry();
+  };
   modal.classList.add('show');
   document.body.classList.add('menu-locked');
 }
 
-async function openInstallFlow(){
+function openInstallFlow(){
   const ctx = installContext();
   if (ctx === 'standalone') return;
-  if (ctx === 'inapp' || ctx.indexOf('ios-') === 0){
-    openInstallModal(ctx);
+  if (ctx === 'native'){
+    if (deferredInstallPrompt && !pwaPreviewMode()) openInstallModal('native');
+    else openInstallModal(pwaPreviewMode() === 'native' ? 'native-sim' : 'native-fallback');
     return;
   }
-  if (deferredInstallPrompt && !pwaPreviewMode()){
-    try {
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-    } catch(_) {}
-    deferredInstallPrompt = null;
-    syncInstallEntry();
-    return;
-  }
-  openInstallModal(pwaPreviewMode() === 'native' ? 'native-sim' : 'native-fallback');
+  openInstallModal(ctx);
 }
 
 window.addEventListener('beforeinstallprompt', e => {
@@ -4321,6 +4386,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
+  try { localStorage.setItem(INSTALL_DONE_KEY, '1'); } catch(_) {}
   syncInstallEntry();
 });
 
@@ -4330,6 +4396,12 @@ if ($('installAppBtn')){
     openInstallFlow();
   };
 }
+if ($('installNudgeOpen')) $('installNudgeOpen').onclick = () => openInstallFlow();
+if ($('installNudgeDismiss')) $('installNudgeDismiss').onclick = () => {
+  try { localStorage.setItem(INSTALL_NUDGE_KEY, '1'); } catch(_) {}
+  const bar = $('installNudge');
+  if (bar) bar.hidden = true;
+};
 if ($('installModalClose')) $('installModalClose').onclick = closeInstallModal;
 if ($('installModal')){
   $('installModal').addEventListener('click', e => {
@@ -5967,10 +6039,12 @@ function openAuthModal(mode = 'login'){
   setAuthMode(mode);
   $('authErr').classList.remove('show');
   authModal.classList.add('show');
+  if (typeof syncInstallNudge === 'function') syncInstallNudge();
   setTimeout(() => $('authEmail')?.focus(), 80);
 }
 function closeAuthModal(){
   authModal.classList.remove('show');
+  if (typeof syncInstallNudge === 'function') syncInstallNudge();
 }
 function setAuthMode(mode){
   authMode = mode === 'signup' ? 'signup' : 'login';
@@ -8955,6 +9029,7 @@ function openOnboarding(){
   unboxOverlay.classList.add('show');
   document.body.classList.add('menu-locked');
   renderUnboxStep();
+  if (typeof syncInstallNudge === 'function') syncInstallNudge();
 }
 
 function closeOnboarding(){
@@ -8963,6 +9038,7 @@ function closeOnboarding(){
   document.body.classList.remove('menu-locked');
   setTimeout(() => {
     unboxOverlay.classList.remove('show', 'closing');
+    if (typeof syncInstallNudge === 'function') syncInstallNudge();
   }, 260);
 }
 
